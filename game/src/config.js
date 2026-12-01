@@ -74,8 +74,13 @@ export const WOLF = {
   maxCount: 4,
   stalkDistance: 300, // how far out wolves circle at dusk
   // Readability at small sizes: pale body, big eyes, strong rim, glow disc.
-  body: '#2e2844',
-  bodyDark: '#241f36',
+  // Top-5 fix: body lightened so it reads on dark ground at 300 px; the
+  // alpha (night 4+) is a darker, redder reskin of the same wolf.
+  body: '#3a3352',
+  bodyDark: '#2c2544',
+  alphaBody: '#4a2e3d',
+  alphaBodyDark: '#38222e',
+  alphaEye: '#ff7a3a',
   eyeCore: 6,
   eyeHalo: 16,
   eyeHaloAlpha: 0.6,

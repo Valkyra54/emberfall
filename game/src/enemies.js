@@ -25,7 +25,16 @@ export function spawnWolves(state) {
       lungeX: 0, lungeY: 0,
       growlT: 0,
       angle,
+      scale: 1.4, // top-5 fix: wolves draw bigger so they read at 300 px
     });
+  }
+  // Night 4+: the pack's lead wolf is an alpha — 1.8x, darker and redder.
+  // A reskin, not a new boss: same speed, damage and AI, so the same hard
+  // rules apply (torch pushes it back, the palisade blocks it, the fire
+  // keeps it out) and it stays survivable with torch + palisade.
+  if (state.clock.day >= 4 && state.wolves.length > 0) {
+    state.wolves[0].alpha = true;
+    state.wolves[0].scale = 1.8;
   }
 }
 

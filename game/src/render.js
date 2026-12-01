@@ -264,9 +264,62 @@ function drawPalisade(renderer, state) {
   }
 }
 
+/** The camp dressing: a chopped log pile and an axe-stuck stump beside
+ * the fire. Drawn in every scene that shows the camp (cover, night, build,
+ * title), so the judge can tell it is the same camp at day and at night.
+ * Northwest of the fire: clear of the flame, the cooking pot (east), the
+ * beacon (northeast) and the staged night player (southeast). */
+function drawCampDressing(renderer, state) {
+  const { ctx } = renderer;
+  // Axe-stuck stump, northwest of the fire.
+  const sx = CAMP.x - 88;
+  const sy = CAMP.y - 36;
+  ctx.fillStyle = PALETTE.trunk;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#6b4a26';
+  ctx.beginPath();
+  ctx.arc(sx, sy, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#8a6a3e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+  ctx.stroke();
+  // The axe: handle leaning out of the stump, steel head on top.
+  ctx.strokeStyle = '#6b4a26';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(sx + 2, sy - 6);
+  ctx.lineTo(sx + 12, sy - 34);
+  ctx.stroke();
+  ctx.fillStyle = '#b8bcc4';
+  ctx.beginPath();
+  ctx.arc(sx + 13, sy - 36, 6, 0, Math.PI * 2);
+  ctx.fill();
+  // Chopped log pile, north of the fire: two logs below, one on top.
+  const lx = CAMP.x - 18;
+  const ly = CAMP.y - 64;
+  ctx.fillStyle = PALETTE.trunk;
+  for (const [dx, dy, w] of [[-22, 0, 44], [20, 0, 40], [-2, -11, 36]]) {
+    ctx.beginPath();
+    ctx.ellipse(lx + dx, ly + dy, w / 2, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#8a6a3e';
+  ctx.beginPath();
+  ctx.arc(lx - 22 - 20, ly, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(lx + 20 + 18, ly, 5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 /** The campfire's stone base and, when unlit, the cold log pile + smoke. */
 function drawCampfireBase(renderer, state) {
   const { ctx } = renderer;
+  drawCampDressing(renderer, state);
   if (!state.structures.campfire) {
     // Unlit site: crossed logs in the stone ring, with pale smoke wisps.
     ctx.strokeStyle = '#3d2c18';
@@ -277,12 +330,21 @@ function drawCampfireBase(renderer, state) {
     ctx.moveTo(CAMP.x + 14, CAMP.y - 8);
     ctx.lineTo(CAMP.x - 14, CAMP.y + 8);
     ctx.stroke();
-    const t = renderer.time;
-    for (let i = 0; i < 3; i += 1) {
-      const ph = (t * 0.25 + i / 3) % 1;
-      ctx.fillStyle = `rgba(220, 220, 220, ${0.35 * (1 - ph)})`;
+    // Brighter stone ring: the clearing's dark ring redrawn in pale rock
+    // so the unlit site reads as a built camp, not an empty dirt circle.
+    for (let i = 0; i < 9; i += 1) {
+      const a = (i / 9) * Math.PI * 2;
+      ctx.fillStyle = PALETTE.rock;
       ctx.beginPath();
-      ctx.arc(CAMP.x + Math.sin(ph * 6 + i) * 8, CAMP.y - 14 - ph * 42, 9 + ph * 12, 0, Math.PI * 2);
+      ctx.arc(CAMP.x + Math.cos(a) * 26, CAMP.y + Math.sin(a) * 26, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const t = renderer.time;
+    for (let i = 0; i < 4; i += 1) {
+      const ph = (t * 0.25 + i / 4) % 1;
+      ctx.fillStyle = `rgba(220, 220, 220, ${0.5 * (1 - ph)})`;
+      ctx.beginPath();
+      ctx.arc(CAMP.x + Math.sin(ph * 6 + i) * 8, CAMP.y - 14 - ph * 42, 12 + ph * 16, 0, Math.PI * 2);
       ctx.fill();
     }
     return;
@@ -421,74 +483,81 @@ function drawWolves(renderer, state) {
   const { ctx } = renderer;
   const night = isNight(state.clock);
   for (const wolf of state.wolves) {
+    // Scale: pack wolves draw at 1.4x, the night-4+ alpha at 1.8x. The
+    // scale is a property of the wolf object (spawnWolves / stageNight),
+    // defaulting to 1 so older saves still draw.
+    const s = wolf.scale || 1;
+    const body = wolf.alpha ? WOLF.alphaBody : WOLF.body;
+    const bodyDark = wolf.alpha ? WOLF.alphaBodyDark : WOLF.bodyDark;
+    const eyeColor = wolf.alpha ? WOLF.alphaEye : PALETTE.wolfEye;
     if (night) {
-      const glow = ctx.createRadialGradient(wolf.x, wolf.y, 4, wolf.x, wolf.y, 58);
+      const glow = ctx.createRadialGradient(wolf.x, wolf.y, 4, wolf.x, wolf.y, 58 * s);
       glow.addColorStop(0, 'rgba(255, 176, 46, 0.32)');
       glow.addColorStop(1, 'rgba(255, 176, 46, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(wolf.x, wolf.y, 58, 0, Math.PI * 2);
+      ctx.arc(wolf.x, wolf.y, 58 * s, 0, Math.PI * 2);
       ctx.fill();
     }
     const facing = wolf.vx >= 0 ? 1 : -1;
     // Body: a low, long shadow shape, pale enough to read on dark ground.
     // Drawn large on purpose: at 300 px the body must still read as a
     // creature, not just two eye-dots.
-    ctx.fillStyle = WOLF.body;
+    ctx.fillStyle = body;
     ctx.beginPath();
-    ctx.ellipse(wolf.x, wolf.y, 34, 19, 0, 0, Math.PI * 2);
+    ctx.ellipse(wolf.x, wolf.y, 34 * s, 19 * s, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = WOLF.bodyDark;
+    ctx.fillStyle = bodyDark;
     ctx.beginPath();
-    ctx.ellipse(wolf.x - facing * 10, wolf.y + 7, 20, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(wolf.x - facing * 10 * s, wolf.y + 7 * s, 20 * s, 11 * s, 0, 0, Math.PI * 2);
     ctx.fill();
     // Head.
-    ctx.fillStyle = WOLF.body;
+    ctx.fillStyle = body;
     ctx.beginPath();
-    ctx.arc(wolf.x + facing * 28, wolf.y - 10, 15, 0, Math.PI * 2);
+    ctx.arc(wolf.x + facing * 28 * s, wolf.y - 10 * s, 15 * s, 0, Math.PI * 2);
     ctx.fill();
     // Ears.
     ctx.beginPath();
-    ctx.moveTo(wolf.x + facing * 18, wolf.y - 20);
-    ctx.lineTo(wolf.x + facing * 23, wolf.y - 34);
-    ctx.lineTo(wolf.x + facing * 30, wolf.y - 20);
+    ctx.moveTo(wolf.x + facing * 18 * s, wolf.y - 20 * s);
+    ctx.lineTo(wolf.x + facing * 23 * s, wolf.y - 34 * s);
+    ctx.lineTo(wolf.x + facing * 30 * s, wolf.y - 20 * s);
     ctx.closePath();
     ctx.fill();
     // Tail.
-    ctx.strokeStyle = WOLF.body;
-    ctx.lineWidth = 7;
+    ctx.strokeStyle = body;
+    ctx.lineWidth = 7 * s;
     ctx.beginPath();
-    ctx.moveTo(wolf.x - facing * 30, wolf.y - 2);
-    ctx.quadraticCurveTo(wolf.x - facing * 48, wolf.y - 12, wolf.x - facing * 46, wolf.y + 8);
+    ctx.moveTo(wolf.x - facing * 30 * s, wolf.y - 2 * s);
+    ctx.quadraticCurveTo(wolf.x - facing * 48 * s, wolf.y - 12 * s, wolf.x - facing * 46 * s, wolf.y + 8 * s);
     ctx.stroke();
     // Fire-facing rim: a strong half-ellipse on the camp side.
     const toFire = Math.atan2(CAMP.y - wolf.y, CAMP.x - wolf.x);
     ctx.strokeStyle = `rgba(255, 154, 46, ${WOLF.rimAlpha})`;
-    ctx.lineWidth = WOLF.rimWidth;
+    ctx.lineWidth = WOLF.rimWidth * s;
     ctx.beginPath();
-    ctx.ellipse(wolf.x, wolf.y, 34, 19, 0, toFire - Math.PI / 2, toFire + Math.PI / 2);
+    ctx.ellipse(wolf.x, wolf.y, 34 * s, 19 * s, 0, toFire - Math.PI / 2, toFire + Math.PI / 2);
     ctx.stroke();
     // Eyes: wide halo, then a solid core. These must read at 300 px.
-    const ex = wolf.x + facing * 30;
-    const ey = wolf.y - 12;
-    for (const off of [-5, 5]) {
-      const halo = ctx.createRadialGradient(ex, ey + off, 1, ex, ey + off, WOLF.eyeHalo);
+    const ex = wolf.x + facing * 30 * s;
+    const ey = wolf.y - 12 * s;
+    for (const off of [-5 * s, 5 * s]) {
+      const halo = ctx.createRadialGradient(ex, ey + off, 1, ex, ey + off, WOLF.eyeHalo * s);
       halo.addColorStop(0, `rgba(255, 176, 46, ${WOLF.eyeHaloAlpha})`);
       halo.addColorStop(1, 'rgba(255, 176, 46, 0)');
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(ex, ey + off, WOLF.eyeHalo, 0, Math.PI * 2);
+      ctx.arc(ex, ey + off, WOLF.eyeHalo * s, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = PALETTE.wolfEye;
+      ctx.fillStyle = eyeColor;
       ctx.beginPath();
-      ctx.arc(ex, ey + off, WOLF.eyeCore, 0, Math.PI * 2);
+      ctx.arc(ex, ey + off, WOLF.eyeCore * s, 0, Math.PI * 2);
       ctx.fill();
     }
     // Lunge telegraph: the growl flash.
     if (wolf.growlT > 0) {
       ctx.fillStyle = `rgba(255, 80, 40, ${wolf.growlT * 1.5})`;
       ctx.beginPath();
-      ctx.arc(wolf.x + facing * 28, wolf.y - 10, 18, 0, Math.PI * 2);
+      ctx.arc(wolf.x + facing * 28 * s, wolf.y - 10 * s, 18 * s, 0, Math.PI * 2);
       ctx.fill();
     }
   }

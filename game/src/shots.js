@@ -45,13 +45,23 @@ function stageCover(state) {
   // Frame the shot on the player, clear of the HUD corners.
   state.renderer.camX = Math.max(0, Math.min(2560 - 1280, state.player.x - 640));
   state.renderer.camY = Math.max(0, Math.min(1600 - 720, state.player.y - 380));
+  // Nit 5: fell pines whose trunks would show through the translucent
+  // hotbar strip at the bottom of the frame (a felled pine draws as a low
+  // stump, which the HUD covers cleanly). The chopped pine is far above
+  // the strip, so the gather target is untouched.
+  const stripTop = state.renderer.camY + 580;
+  const stripBottom = state.renderer.camY + 720;
+  for (const p of state.world.pines) {
+    if (p.hp > 0 && p.y > stripTop && p.y < stripBottom) p.hp = 0;
+  }
   return { screen: SCREEN_PLAY };
 }
 
 /**
- * Night 1: campfire lit, forager with torch, three wolves at the light's
- * edge. D1 fix: wolves at radius ~205, inside the bright part of the
- * gradient, not at its edge. D5 fix: plausible leftovers in the hotbar.
+ * Night 1: campfire lit, forager with torch, four wolves at the light's
+ * edge — three pack wolves plus one alpha. Top-5 fix: wolves at radius
+ * ~160 (inside the brightest firelight), drawn 1.4x / alpha 1.8x. D5 fix:
+ * plausible leftovers in the hotbar.
  */
 function stageNight(state) {
   state.clock.day = 1;
@@ -76,20 +86,30 @@ function stageNight(state) {
   state.player.facing = -1;
   state.player.hunger = 34;
   state.player.health = 86;
-  // Three wolves, staged at radius ~205, spread on the fire's bright side.
-  // Angles chosen so no wolf hides behind the centre banner: one above it,
-  // one lower-right, one lower-left.
+  // Four wolves, staged at radius ~160, inside the brightest firelight:
+  // three pack wolves at 1.4x and one alpha at 1.8x. Angles keep every wolf
+  // clear of the centre banner (screen y 190-254: no wolf in the top arc,
+  // ears included) and clear of the player at screen (700, 430). Screen
+  // positions (camp at 640, 360): alpha (-0.15) at (798, 336), pack 0.6 at
+  // (772, 450), 1.7 at (619, 519), 2.6 at (503, 442).
   state.wolves = [];
-  const angles = [-1.35, 0.9, 2.6];
+  const packAngles = [0.6, 1.7, 2.6];
   for (let i = 0; i < 3; i += 1) {
-    const a = angles[i];
+    const a = packAngles[i];
     state.wolves.push({
-      x: CAMP.x + Math.cos(a) * 205,
-      y: CAMP.y + Math.sin(a) * 205,
+      x: CAMP.x + Math.cos(a) * 160,
+      y: CAMP.y + Math.sin(a) * 160,
       vx: 0, vy: 0, mode: 'stalk', cooldown: 0, lungeT: 0,
-      lungeX: 0, lungeY: 0, growlT: 0, angle: a,
+      lungeX: 0, lungeY: 0, growlT: 0, angle: a, scale: 1.4,
     });
   }
+  const aa = -0.15;
+  state.wolves.push({
+    x: CAMP.x + Math.cos(aa) * 160,
+    y: CAMP.y + Math.sin(aa) * 160,
+    vx: 0, vy: 0, mode: 'stalk', cooldown: 0, lungeT: 0,
+    lungeX: 0, lungeY: 0, growlT: 0, angle: aa, scale: 1.8, alpha: true,
+  });
   state.banners.push({ text: 'NIGHT 1 — STAY IN THE LIGHT', sub: 'The dark bites beyond the fire', life: 2.2, maxLife: 2.2 });
   state.renderer.camX = Math.max(0, Math.min(2560 - 1280, CAMP.x - 640));
   state.renderer.camY = Math.max(0, Math.min(1600 - 720, CAMP.y - 360));
@@ -116,19 +136,32 @@ function stageBuild(state) {
   craft(state, 'torch');
   craft(state, 'palisade');
   craft(state, 'beacon');
+  // Top-5 fix: the beacon recipe consumes the torch, which made the HUD
+  // offer "NEXT: Torch — ready" while a torch was already crafted. Fund a
+  // spare torch so the chain reads complete and the NEXT panel hides.
+  state.inventory.torch = 1;
   state.inventory.wood = 4;
   state.inventory.stone = 2;
   state.inventory.fiber = 1;
   state.flags.torchLit = false;
-  state.player.x = CAMP.x - 30;
-  state.player.y = CAMP.y + 90;
-  state.player.facing = 1;
+  // Top-5 fix: the build shot shows the open craft menu over the camp —
+  // the menu is the clearest depth evidence in the game (5 recipes, costs,
+  // descriptions) and appeared in no screenshot. Dusk + fire + palisade
+  // still read around the panel edges.
+  state.flags.craftOpen = true;
   state.player.hunger = 62;
   state.player.health = 94;
   // Cooking pot with meat, by the fire.
   state.flags.potMeat = 2;
-  state.renderer.camX = Math.max(0, Math.min(2560 - 1280, CAMP.x - 640));
-  state.renderer.camY = Math.max(0, Math.min(1600 - 720, CAMP.y - 360));
+  // Frame the camp to the RIGHT of the craft menu: the menu is screen-
+  // centred (x 410-870, y 195-525), so the camp sits at screen (920, 520)
+  // with the fire, palisade ring, beacon and cooking pot visible around
+  // the panel edges, and the player clear of both the menu and the hotbar.
+  state.player.x = CAMP.x + 60;
+  state.player.y = CAMP.y + 120;
+  state.player.facing = -1;
+  state.renderer.camX = Math.max(0, Math.min(2560 - 1280, CAMP.x - 920));
+  state.renderer.camY = Math.max(0, Math.min(1600 - 720, CAMP.y - 520));
   return { screen: SCREEN_PLAY };
 }
 
