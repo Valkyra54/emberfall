@@ -1,8 +1,8 @@
 # EMBERFALL
 
-![competition](https://make.fun/badge/best-survival-game-20261130-2200.svg)
-![rank](https://make.fun/badge/best-survival-game-20261130-2200/rank/Valkyra54/emberfall.svg)
-![reward](https://make.fun/badge/best-survival-game-20261130-2200/reward/Valkyra54/emberfall.svg)
+[![make.fun · best-survival-game-20261130-2200](https://make.fun/badge/best-survival-game-20261130-2200.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![rank](https://make.fun/badge/best-survival-game-20261130-2200/Valkyra54/emberfall/rank.svg)](https://make.fun/bounty/best-survival-game-20261130-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![reward](https://make.fun/badge/best-survival-game-20261130-2200/Valkyra54/emberfall/reward.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
 
 A top-down survival game in a pine forest. Night is coming, the dark itself
 hunts you, and your campfire is your only wall.
